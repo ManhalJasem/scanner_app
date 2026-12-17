@@ -1,4 +1,4 @@
-# DocScan — Local Document Scanner PWA
+# DocScan — Local Document Scanner (PWA + Android / iOS)
 
 A client-side **Document Scanner Progressive Web App (PWA)** built with React, TypeScript, Tailwind CSS, and OpenCV.js (WebAssembly). Capture documents with your camera or upload existing photos, automatically detect and straighten page edges, remove uneven shadows, and export crisp scans to **PDF**, **JPG**, or **PNG**. Image processing and export are designed to happen locally on your device.
 
@@ -10,7 +10,7 @@ A client-side **Document Scanner Progressive Web App (PWA)** built with React, T
 ## Features
 
 - **Image Input**
-  - **Live Camera Capture:** Uses `getUserMedia` preferring the rear camera (`facingMode: "environment"`), with camera flip support, alignment guides, and clear fallback messaging if permissions are denied.
+  - **Camera Capture:** On web, uses `getUserMedia` preferring the rear camera (`facingMode: "environment"`) with camera flip, alignment guides, and permission-denied fallback. On Android/iOS, launches the native camera (`@capacitor/camera`) for full-resolution autofocus, flash, and HEIC→JPEG handling.
   - **File Upload:** Drag-and-drop zone and file picker supporting `JPG`, `PNG`, and `WebP`.
 - **Smart Document Detection & Perspective Crop**
   - **Multi-Pass Auto-Detection:** Erases interior text via morphological closing, then runs dual-sensitivity Canny edges, Otsu thresholding, and HSV Saturation segmentation with convex-hull 4-point contour fitting (falling back to a 5% inset rectangle if no clear quad is found).
@@ -24,11 +24,12 @@ A client-side **Document Scanner Progressive Web App (PWA)** built with React, T
   - **Fine-Tuning:** Incremental **90° rotation** and **Brightness / Contrast** sliders.
 - **Export & Workflow**
   - Custom editable **file name** before download.
-  - Client-side export as **PDF** (auto-oriented A4 via `jsPDF`), **JPG**, and **PNG**.
+  - Export as **PDF** (auto-oriented A4 via `jsPDF`), **JPG**, and **PNG**.
+  - **Auto-Open After Download:** On web, downloads and opens the file in a new tab. On Android/iOS, saves directly to `Documents/DocScan/<filename>` and opens it in the device's default PDF viewer or Gallery (via a native Android `FileOpener` Capacitor plugin), with a dedicated **Share** button for sending PDFs to other apps.
   - Jump back to **Adjust Crop** non-destructively or start a **New Scan** anytime.
-- **PWA & Memory Safety**
+- **PWA, Offline & Memory Safety**
   - Includes web app manifest and service worker for installability.
-  - Asynchronous OpenCV.js WASM loading gated behind `onRuntimeInitialized` with a live status indicator.
+  - Bundles OpenCV.js 4.10 locally in `public/vendor/opencv.js` (with CDN fallback) and loads WebAssembly asynchronously behind `onRuntimeInitialized` with a live status indicator.
   - Strict `cv.Mat` / `cv.MatVector` / `cv.CLAHE` disposal via `MatPool` in `finally` blocks, plus automatic downscaling (longest edge capped at `2400px`) to prevent WASM memory leaks or crashes on high-resolution mobile photos.
 
 ---
@@ -36,8 +37,9 @@ A client-side **Document Scanner Progressive Web App (PWA)** built with React, T
 ## Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons
-- **Computer Vision:** OpenCV.js 4.10 (WebAssembly, loaded asynchronously)
+- **Computer Vision:** OpenCV.js 4.10 (WebAssembly, bundled locally & loaded asynchronously)
 - **Export:** `jsPDF` + HTML5 Canvas
+- **Mobile:** Capacitor 9 (`@capacitor/camera`, `@capacitor/filesystem`, `@capacitor/share`, `@capacitor/haptics`, `@capacitor/status-bar`, `@capacitor/app`, plus custom Android `FileOpenerPlugin`)
 
 ---
 
@@ -45,25 +47,31 @@ A client-side **Document Scanner Progressive Web App (PWA)** built with React, T
 
 ```text
 scanner_app/
+├── android/                        # Capacitor Android project (includes FileOpenerPlugin.java)
+├── ios/                            # Capacitor iOS project (Xcode)
 ├── public/
+│   ├── vendor/
+│   │   └── opencv.js               # Local offline OpenCV.js 4.10 WASM bundle
 │   ├── icon.svg                    # App & PWA icon
 │   ├── manifest.webmanifest        # PWA manifest
 │   └── sw.js                       # Service worker
 ├── src/
 │   ├── components/
-│   │   ├── CameraCapture.tsx       # Live camera viewfinder & shutter
+│   │   ├── CameraCapture.tsx       # Web live camera viewfinder & shutter
 │   │   ├── CropEditor.tsx          # Interactive 4-point perspective crop + loupe
-│   │   ├── EnhancementEditor.tsx   # Filters, rotation, sliders, filename & export
+│   │   ├── EnhancementEditor.tsx   # Filters, rotation, sliders, filename, download & share
 │   │   └── FileUpload.tsx          # Drag-and-drop & file picker
 │   ├── types/
 │   │   └── scanner.ts              # Shared TypeScript interfaces
 │   ├── utils/
-│   │   ├── exportUtils.ts          # PNG, JPG, and A4 PDF export helpers
+│   │   ├── exportUtils.ts          # PNG/JPG/PDF save, auto-open & native share helpers
+│   │   ├── nativeCamera.ts         # Capacitor native camera capture wrapper
 │   │   ├── opencvLoader.ts         # Async OpenCV.js loader & useOpenCV hook
 │   │   └── scannerEngine.ts        # OpenCV CV pipeline with MatPool cleanup
-│   ├── App.tsx                     # 3-step state machine (input → crop → enhance)
-│   ├── index.css                   # Tailwind CSS & slider styles
+│   ├── App.tsx                     # 3-step state machine, safe areas & back-button handler
+│   ├── index.css                   # Tailwind CSS, safe-area & slider styles
 │   └── main.tsx                    # Entry point & PWA SW registration
+├── capacitor.config.ts
 ├── index.html
 ├── package.json
 └── vite.config.ts
@@ -104,7 +112,7 @@ npm run preview
 
 ## Android & iOS Mobile Apps (Capacitor)
 
-DocScan is configured with **Capacitor** (`com.docscan.app`), bundling `opencv.js` locally in `public/vendor/opencv.js` for 100% offline mobile startup and integrating native camera, share/save sheet, haptics, dark status bar, safe areas, and Android back-button navigation.
+DocScan is configured with **Capacitor** (`com.docscan.app`), bundling `opencv.js` locally in `public/vendor/opencv.js` for offline mobile startup and integrating native camera capture, direct file saving to `Documents/DocScan/` with automatic viewer open (`FileOpenerPlugin.java` on Android), PDF sharing, haptics, dark status bar, safe areas, and Android back-button navigation.
 
 ### Sync Web Build to Native Projects
 
@@ -137,5 +145,5 @@ npm run cap:ios
 ## Browser Notes
 
 - **Camera access** requires a secure context (`https://` or `http://localhost`).
-- **First load** downloads the OpenCV.js WebAssembly runtime (~8 MB) asynchronously in the background while the UI remains interactive.
+- **OpenCV.js** (~8 MB) is served locally from `public/vendor/opencv.js` (with CDN fallback) and initialized asynchronously in the background while the UI remains interactive.
 - Image processing is designed to happen in browser memory; this app does not intentionally send scans to a server. This does not guarantee that data cannot be exposed by your browser, device, extensions, backups, or other software.
