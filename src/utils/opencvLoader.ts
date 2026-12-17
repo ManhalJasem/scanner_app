@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { CV, OpenCVStatus } from '../types/scanner';
 
 const OPENCV_CDN_URLS = [
+  `${import.meta.env.BASE_URL}vendor/opencv.js`,
   'https://docs.opencv.org/4.10.0/opencv.js',
   'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js',
 ];

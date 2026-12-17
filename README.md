@@ -1,6 +1,9 @@
 # DocScan — Local Document Scanner PWA
 
-A client-side **Document Scanner Progressive Web App (PWA)** built with React, TypeScript, Tailwind CSS, and OpenCV.js (WebAssembly). Capture documents with your camera or upload existing photos, automatically detect and straighten page edges, remove uneven shadows, and export crisp scans to **PDF**, **JPG**, or **PNG** — **100% locally in your browser with zero server uploads**.
+A client-side **Document Scanner Progressive Web App (PWA)** built with React, TypeScript, Tailwind CSS, and OpenCV.js (WebAssembly). Capture documents with your camera or upload existing photos, automatically detect and straighten page edges, remove uneven shadows, and export crisp scans to **PDF**, **JPG**, or **PNG**. Image processing and export are designed to happen locally on your device.
+
+> [!WARNING]
+> **Personal-use project:** DocScan is vibe-coded and has not been independently security- or privacy-audited. It is designed to process documents locally and does not intentionally upload scans to a server, but this is not a guarantee against data leaks. Your browser, device, extensions, backups, or future changes could expose data. Avoid scanning sensitive documents unless you have reviewed the app and are comfortable with the risks.
 
 ---
 
@@ -99,8 +102,40 @@ npm run preview
 
 ---
 
+## Android & iOS Mobile Apps (Capacitor)
+
+DocScan is configured with **Capacitor** (`com.docscan.app`), bundling `opencv.js` locally in `public/vendor/opencv.js` for 100% offline mobile startup and integrating native camera, share/save sheet, haptics, dark status bar, safe areas, and Android back-button navigation.
+
+### Sync Web Build to Native Projects
+
+```bash
+npm run cap:sync
+```
+
+### Android (Android Studio)
+
+```bash
+npm run cap:android
+```
+
+1. Open the `android/` project in **Android Studio**.
+2. Connect an Android device (USB debugging) or start an Emulator and click **Run**.
+3. For Google Play release, use **Build → Generate Signed Bundle / APK → Android App Bundle (`.aab`)**.
+
+### iOS (macOS + Xcode)
+
+```bash
+npm run cap:ios
+```
+
+1. Open `ios/App/App.xcworkspace` (or `App.xcodeproj` with Swift Package Manager) in **Xcode** on macOS.
+2. Select your Development Team under **Signing & Capabilities**.
+3. Run on a connected iPhone or archive for **TestFlight / App Store Connect**.
+
+---
+
 ## Browser Notes
 
 - **Camera access** requires a secure context (`https://` or `http://localhost`).
 - **First load** downloads the OpenCV.js WebAssembly runtime (~8 MB) asynchronously in the background while the UI remains interactive.
-- All image processing happens strictly in browser memory — no images or documents ever leave your device.
+- Image processing is designed to happen in browser memory; this app does not intentionally send scans to a server. This does not guarantee that data cannot be exposed by your browser, device, extensions, backups, or other software.

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   CheckCircle2,
   Contrast,
@@ -9,6 +10,7 @@ import {
   Pencil,
   RotateCw,
   ScanLine,
+  Share2,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -21,7 +23,12 @@ import type {
   RotationDegrees,
 } from '../types/scanner';
 import { applyFilter } from '../utils/scannerEngine';
-import { exportAsJPG, exportAsPDF, exportAsPNG } from '../utils/exportUtils';
+import {
+  exportAsJPG,
+  exportAsPDF,
+  exportAsPNG,
+  shareAsPDF,
+} from '../utils/exportUtils';
 
 interface EnhancementEditorProps {
   cv: CV | null;
@@ -126,24 +133,45 @@ export const EnhancementEditor: React.FC<EnhancementEditorProps> = ({
     setOptions((prev) => ({ ...prev, brightness: 0, contrast: 0 }));
   };
 
-  const showExportFeedback = (label: string) => {
-    setExportToast(`Saved ${label}`);
+  const showExportFeedback = (message: string) => {
+    setExportToast(message);
     window.setTimeout(() => {
-      setExportToast((curr) => (curr === `Saved ${label}` ? null : curr));
-    }, 2400);
+      setExportToast((curr) => (curr === message ? null : curr));
+    }, 3200);
   };
 
-  const handleExport = (format: 'pdf' | 'jpg' | 'png') => {
+  const handleExport = async (format: 'pdf' | 'jpg' | 'png') => {
     const target = processedCanvasRef.current ?? croppedCanvas;
-    if (format === 'pdf') {
-      exportAsPDF(target, fileName);
-      showExportFeedback('PDF');
-    } else if (format === 'jpg') {
-      exportAsJPG(target, fileName);
-      showExportFeedback('JPG');
-    } else {
-      exportAsPNG(target, fileName);
-      showExportFeedback('PNG');
+    try {
+      const result =
+        format === 'pdf'
+          ? await exportAsPDF(target, fileName)
+          : format === 'jpg'
+            ? await exportAsJPG(target, fileName)
+            : await exportAsPNG(target, fileName);
+
+      showExportFeedback(
+        result.savedPath
+          ? `Saved to ${result.savedPath}`
+          : `Saved ${result.filename}`
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!/cancel/i.test(msg)) {
+        showExportFeedback(`Export failed: ${msg}`);
+      }
+    }
+  };
+
+  const handleSharePdf = async () => {
+    const target = processedCanvasRef.current ?? croppedCanvas;
+    try {
+      await shareAsPDF(target, fileName);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!/cancel/i.test(msg)) {
+        showExportFeedback('Share failed');
+      }
     }
   };
 
@@ -371,13 +399,26 @@ export const EnhancementEditor: React.FC<EnhancementEditorProps> = ({
 
             <button
               type="button"
-              onClick={() => handleExport('pdf')}
+              onClick={() => void handleExport('pdf')}
               disabled={isProcessing}
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:bg-sky-600 disabled:opacity-50 text-sm font-semibold text-slate-950 shadow-lg shadow-sky-500/20 transition-colors cursor-pointer"
             >
               <FileText className="w-4 h-4" />
               Download PDF
             </button>
+
+            {Capacitor.isNativePlatform() && (
+              <button
+                type="button"
+                onClick={() => void handleSharePdf()}
+                disabled={isProcessing}
+                title="Share PDF"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-sm font-medium text-slate-100 transition-colors cursor-pointer"
+              >
+                <Share2 className="w-4 h-4 text-sky-400" />
+                Share
+              </button>
+            )}
           </div>
         </div>
       </div>

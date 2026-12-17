@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import {
   AlertCircle,
   Camera,
@@ -12,6 +15,7 @@ import type { AppStep, Corners } from './types/scanner';
 import { useOpenCV } from './utils/opencvLoader';
 import { detectCorners, getDefaultCorners } from './utils/scannerEngine';
 import { stripFileExtension } from './utils/exportUtils';
+import { captureWithNativeCamera } from './utils/nativeCamera';
 import { CameraCapture } from './components/CameraCapture';
 import { FileUpload } from './components/FileUpload';
 import { CropEditor } from './components/CropEditor';
@@ -28,6 +32,7 @@ export const App: React.FC = () => {
 
   const [step, setStep] = useState<AppStep>('input');
   const [showCamera, setShowCamera] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
 
   const [sourceCanvas, setSourceCanvas] = useState<HTMLCanvasElement | null>(
     null
@@ -86,9 +91,55 @@ export const App: React.FC = () => {
     []
   );
 
+  // Configure native StatusBar and Android hardware back button
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+    if (Capacitor.getPlatform() === 'android') {
+      void StatusBar.setBackgroundColor({ color: '#020617' }).catch(() => {});
+    }
+
+    const listenerPromise = CapApp.addListener('backButton', () => {
+      if (step === 'enhance') {
+        setStep('crop');
+      } else if (step === 'crop') {
+        setStep('input');
+      } else if (showCamera) {
+        setShowCamera(false);
+      } else {
+        void CapApp.exitApp();
+      }
+    });
+
+    return () => {
+      void listenerPromise.then((handle) => handle.remove());
+    };
+  }, [step, showCamera]);
+
+  const handleOpenCamera = useCallback(async () => {
+    setCameraError(null);
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const result = await captureWithNativeCamera();
+        if (result) {
+          handleImageAcquired(result.canvas, result.fileName);
+        }
+      } catch (err: unknown) {
+        setCameraError(
+          err instanceof Error
+            ? err.message
+            : 'Camera permission denied or unavailable.'
+        );
+      }
+      return;
+    }
+    setShowCamera(true);
+  }, [handleImageAcquired]);
   const handleNewScan = useCallback(() => {
     setStep('input');
     setShowCamera(false);
+    setCameraError(null);
     setSourceCanvas(null);
     setCorners(null);
     setCroppedCanvas(null);
@@ -98,7 +149,7 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-full flex flex-col bg-slate-950 text-slate-100">
       {/* Top Navigation & OpenCV Status Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 pt-safe border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <button
             type="button"
@@ -198,7 +249,7 @@ export const App: React.FC = () => {
       )}
 
       {/* Main Content Stage */}
-      <main className="flex-1 flex flex-col w-full max-w-5xl mx-auto px-4 py-5 sm:py-6">
+      <main className="flex-1 flex flex-col w-full max-w-5xl mx-auto px-4 py-5 sm:py-6 pb-safe">
         {step === 'input' && (
           <div className="flex-1 flex flex-col justify-center">
             {showCamera ? (
@@ -223,12 +274,19 @@ export const App: React.FC = () => {
                 {/* Primary Camera Capture CTA */}
                 <button
                   type="button"
-                  onClick={() => setShowCamera(true)}
+                  onClick={() => void handleOpenCamera()}
                   className="w-full flex items-center justify-center gap-3 px-6 py-4 rounded-2xl bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 font-semibold text-base shadow-lg shadow-sky-500/20 transition-all cursor-pointer"
                 >
                   <Camera className="w-5 h-5" />
                   Scan with Camera
                 </button>
+
+                {cameraError && (
+                  <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-200">
+                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>{cameraError}</span>
+                  </div>
+                )}
 
                 <div className="flex items-center gap-3">
                   <div className="h-px flex-1 bg-slate-800" />

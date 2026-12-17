@@ -40,3 +40,22 @@ lerna-debug.log*
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Android (Capacitor)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+android/.idea/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# iOS (Capacitor)
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+*.xcarchive
+*.ipa

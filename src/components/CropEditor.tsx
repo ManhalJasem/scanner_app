@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import {
   ArrowLeft,
   Check,
@@ -166,6 +168,9 @@ export const CropEditor: React.FC<CropEditorProps> = ({
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     setActiveCorner(index);
+    if (Capacitor.isNativePlatform()) {
+      void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
