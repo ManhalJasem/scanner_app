@@ -39,7 +39,7 @@ A client-side **Document Scanner Progressive Web App (PWA)** built with React, T
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons
 - **Computer Vision:** OpenCV.js 4.10 (WebAssembly, bundled locally & loaded asynchronously)
 - **Export:** `jsPDF` + HTML5 Canvas
-- **Mobile:** Capacitor 9 (`@capacitor/camera`, `@capacitor/filesystem`, `@capacitor/share`, `@capacitor/haptics`, `@capacitor/status-bar`, `@capacitor/app`, plus custom Android `FileOpenerPlugin`)
+- **Mobile:** Capacitor 8 (`@capacitor/camera`, `@capacitor/filesystem`, `@capacitor/share`, `@capacitor/haptics`, `@capacitor/status-bar`, `@capacitor/app`, plus custom Android `FileOpenerPlugin`)
 
 ---
 
